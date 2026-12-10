@@ -26,7 +26,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git restore --source=f0fea75130189c4bf192e291a5783a29fee3f521 -- db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/Scheduler.java db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/TaskResolver.java
+          git restore --source=f0fea75130189c4bf192e291a5783a29fee3f521 -- db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/Scheduler.java db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/TaskResolver.java db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/jdbc/JdbcTaskRepository.java
           set +e
           mvn -B -pl db-scheduler -am -Dtest=DeleteUnresolvedTest#shouldLogKnownTasksAndSchedulerIdentityWhenDeletingUnresolvedExecutions -Dsurefire.failIfNoSpecifiedTests=false test > red.log 2>&1
           rc=$?
@@ -50,7 +50,7 @@ jobs:
       - name: GREEN - restore patch and run targeted tests
         shell: bash
         run: |
-          git restore --source=HEAD -- db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/Scheduler.java db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/TaskResolver.java
+          git restore --source=HEAD -- db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/Scheduler.java db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/TaskResolver.java db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/jdbc/JdbcTaskRepository.java
           mvn -B -pl db-scheduler -am -Dtest=DeleteUnresolvedTest,TaskResolverTest -Dsurefire.failIfNoSpecifiedTests=false clean test
       - name: Verify core module and formatting
         run: mvn -B -pl db-scheduler -am verify
