@@ -1,0 +1,68 @@
+name: Issue 303 validation
+on:
+  push:
+    branches: [validation/issue-303]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  red-green:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: maven
+      - name: RED - confirm regression detects original logging
+        shell: bash
+        run: |
+          set -euo pipefail
+          git restore --source=f0fea75130189c4bf192e291a5783a29fee3f521 -- db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/Scheduler.java db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/TaskResolver.java
+          set +e
+          mvn -B -pl db-scheduler -am -Dtest=DeleteUnresolvedTest#shouldLogKnownTasksAndSchedulerIdentityWhenDeletingUnresolvedExecutions -Dsurefire.failIfNoSpecifiedTests=false test > red.log 2>&1
+          rc=$?
+          set -e
+          tail -n 100 red.log
+          cp -r db-scheduler/target/surefire-reports red-reports
+          test "$rc" -ne 0
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          reports = list(pathlib.Path("red-reports").glob("TEST-*DeleteUnresolvedTest.xml"))
+          assert len(reports) == 1, reports
+          suite = ET.parse(reports[0]).getroot()
+          assert suite.attrib["tests"] == "1"
+          assert suite.attrib["failures"] == "1"
+          assert suite.attrib["errors"] == "0"
+          failure = suite.find(".//failure")
+          assert failure is not None
+          assert "known tasks: [alpha, zeta]" in (failure.attrib.get("message", "") + (failure.text or ""))
+          print("RED confirmed: expected missing diagnostic assertion failed")
+          PY
+      - name: GREEN - restore patch and run targeted tests
+        shell: bash
+        run: |
+          git restore --source=HEAD -- db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/Scheduler.java db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/TaskResolver.java
+          mvn -B -pl db-scheduler -am -Dtest=DeleteUnresolvedTest,TaskResolverTest -Dsurefire.failIfNoSpecifiedTests=false clean test
+      - name: Verify core module and formatting
+        run: mvn -B -pl db-scheduler -am verify
+      - name: Check formatting
+        run: mvn -B -pl db-scheduler -am spotless:check
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: issue-303-test-evidence
+          path: |
+            red.log
+            red-reports/
+            db-scheduler/target/surefire-reports/
+          if-no-files-found: warn
