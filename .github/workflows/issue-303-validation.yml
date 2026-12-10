@@ -26,7 +26,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git restore --source=f0fea75130189c4bf192e291a5783a29fee3f521 -- db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/Scheduler.java db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/TaskResolver.java db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/jdbc/JdbcTaskRepository.java
+          git restore --source=4c052fa04e11418925a044ba6ba48d88163067f7 -- db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/Scheduler.java db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/TaskResolver.java db-scheduler/src/main/java/com/github/kagkarlsson/scheduler/jdbc/JdbcTaskRepository.java
           set +e
           mvn -B -pl db-scheduler -am -Dtest=DeleteUnresolvedTest#shouldLogKnownTasksAndSchedulerIdentityWhenDeletingUnresolvedExecutions -Dsurefire.failIfNoSpecifiedTests=false test > red.log 2>&1
           rc=$?
